@@ -1,20 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import {
-  FileCode2,
-  Database,
-  FileText,
-  FilePlus2,
-  Trash2,
-  RotateCcw,
-  RefreshCw,
-  ChevronRight,
-  ChevronDown,
-  Table2,
-  Play,
-  MoreHorizontal,
-} from "lucide-react";
 import type { WorkspaceFile, LessonItem } from "@/data/lessons";
 import type { ActivityView, DbTableSchema, RunnerMode, TerminalEntry } from "./types";
 
@@ -46,12 +32,12 @@ interface SidebarProps {
 
 function FileIcon({ name }: { name: string }) {
   if (name.endsWith(".py")) {
-    return <FileCode2 className="w-4 h-4 text-[#3794ff] shrink-0" />;
+    return <span className="codicon codicon-symbol-method text-[#3794ff] text-[14px] shrink-0" />;
   }
   if (name.endsWith(".sql")) {
-    return <Database className="w-4 h-4 text-[#e3b341] shrink-0" />;
+    return <span className="codicon codicon-database text-[#e3b341] text-[14px] shrink-0" />;
   }
-  return <FileText className="w-4 h-4 text-[#8b949e] shrink-0" />;
+  return <span className="codicon codicon-file text-[#8b949e] text-[14px] shrink-0" />;
 }
 
 export function Sidebar({
@@ -167,16 +153,16 @@ export function Sidebar({
               title="New File..."
               className="p-1 rounded hover:bg-[var(--vsc-hover)] text-[var(--vsc-text)] cursor-pointer"
             >
-              <FilePlus2 className="w-3.5 h-3.5" />
+              <span className="codicon codicon-new-file text-[14px]" />
             </button>
             <button
               onClick={onResetWorkspace}
-              title="Reset Workspace"
+              title="Refresh / Reset Explorer"
               className="p-1 rounded hover:bg-[var(--vsc-hover)] text-[var(--vsc-text)] cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <span className="codicon codicon-refresh text-[14px]" />
             </button>
-            <MoreHorizontal className="w-3.5 h-3.5 ml-0.5 opacity-60" />
+            <span className="codicon codicon-ellipsis text-[14px] ml-0.5 opacity-70" />
           </div>
         )}
         {activeView === "database" && (
@@ -185,7 +171,11 @@ export function Sidebar({
             title="Refresh Schema"
             className="p-1 rounded hover:bg-[var(--vsc-hover)] text-[var(--vsc-text)] cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${dbLoading ? "animate-spin" : ""}`} />
+            <span
+              className={`codicon codicon-refresh text-[14px] ${
+                dbLoading ? "animate-spin" : ""
+              }`}
+            />
           </button>
         )}
       </div>
@@ -199,11 +189,11 @@ export function Sidebar({
               onClick={() => setWsExpanded((v) => !v)}
               className="h-[22px] px-1 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide hover:bg-[var(--vsc-hover)] cursor-pointer shrink-0"
             >
-              {wsExpanded ? (
-                <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-              ) : (
-                <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-              )}
+              <span
+                className={`codicon ${
+                  wsExpanded ? "codicon-chevron-down" : "codicon-chevron-right"
+                } text-[14px] shrink-0`}
+              />
               <span>PYSQL-WORKSPACE</span>
             </button>
 
@@ -246,7 +236,7 @@ export function Sidebar({
                           title="Delete File"
                           className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:text-red-400 cursor-pointer"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <span className="codicon codicon-trash text-[13px]" />
                         </button>
                       )}
                     </div>
@@ -261,11 +251,13 @@ export function Sidebar({
                 onClick={() => setOutlineExpanded((v) => !v)}
                 className="w-full h-[24px] px-1 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide hover:bg-[var(--vsc-hover)] cursor-pointer"
               >
-                {outlineExpanded ? (
-                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-                ) : (
-                  <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-                )}
+                <span
+                  className={`codicon ${
+                    outlineExpanded
+                      ? "codicon-chevron-down"
+                      : "codicon-chevron-right"
+                  } text-[14px] shrink-0`}
+                />
                 <span>OUTLINE</span>
               </button>
               {outlineExpanded && (
@@ -298,11 +290,13 @@ export function Sidebar({
                 onClick={() => setTimelineExpanded((v) => !v)}
                 className="w-full h-[24px] px-1 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide hover:bg-[var(--vsc-hover)] cursor-pointer"
               >
-                {timelineExpanded ? (
-                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-                ) : (
-                  <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-                )}
+                <span
+                  className={`codicon ${
+                    timelineExpanded
+                      ? "codicon-chevron-down"
+                      : "codicon-chevron-right"
+                  } text-[14px] shrink-0`}
+                />
                 <span>TIMELINE</span>
               </button>
               {timelineExpanded && (
@@ -398,9 +392,10 @@ export function Sidebar({
           <div className="p-3 space-y-3 overflow-y-auto flex-1">
             <button
               onClick={onRun}
-              className="w-full h-[28px] rounded text-xs font-medium text-white bg-[#0078d4] hover:bg-[#106ebe] flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full h-[28px] rounded-[4px] text-xs font-medium text-white flex items-center justify-center gap-1.5 cursor-pointer"
+              style={{ backgroundColor: "var(--vsc-button)" }}
             >
-              <Play className="w-3.5 h-3.5 fill-current" />
+              <span className="codicon codicon-play text-[13px]" />
               <span>Run Active File</span>
             </button>
             <div className="text-[11px] text-[var(--vsc-text-muted)] leading-relaxed">
@@ -435,12 +430,14 @@ export function Sidebar({
                         onClick={() => toggleTable(tbl.table)}
                         className="w-full flex items-center gap-1.5 py-1 px-1 rounded hover:bg-[var(--vsc-hover)] text-left cursor-pointer"
                       >
-                        {open ? (
-                          <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-                        ) : (
-                          <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-                        )}
-                        <Table2 className="w-3.5 h-3.5 text-[#e3b341] shrink-0" />
+                        <span
+                          className={`codicon ${
+                            open
+                              ? "codicon-chevron-down"
+                              : "codicon-chevron-right"
+                          } text-[14px] shrink-0`}
+                        />
+                        <span className="codicon codicon-table text-[#e3b341] text-[14px] shrink-0" />
                         <span className="font-medium truncate">{tbl.table}</span>
                       </button>
                       {open && (

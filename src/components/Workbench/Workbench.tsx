@@ -3,16 +3,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
-  X,
-  FileCode2,
-  Database,
-  FileText,
-  Sparkles,
-  Play,
-  MoreHorizontal,
-  ChevronRight,
-} from "lucide-react";
-import {
   CLASS12_LESSONS,
   INITIAL_FILES,
   type LessonItem,
@@ -23,6 +13,8 @@ import { runPythonInBrowser } from "@/lib/pyodideRunner";
 import { ActivityBar } from "./ActivityBar";
 import { BottomPanel } from "./BottomPanel";
 import { CommandPalette, type PaletteCommand } from "./CommandPalette";
+import { EditorWatermark } from "./EditorWatermark";
+import { SecondarySidebar } from "./SecondarySidebar";
 import { Sidebar } from "./Sidebar";
 import { StatusBar } from "./StatusBar";
 import { TitleBar } from "./TitleBar";
@@ -64,15 +56,15 @@ function usesMysql(code: string): boolean {
 
 function TabIcon({ tabId }: { tabId: string }) {
   if (tabId === WELCOME_TAB_ID) {
-    return <Sparkles className="w-3.5 h-3.5 text-[#3794ff] shrink-0" />;
+    return <span className="codicon codicon-star-full text-[#3794ff] text-[13px] shrink-0" />;
   }
   if (tabId.endsWith(".py")) {
-    return <FileCode2 className="w-3.5 h-3.5 text-[#3794ff] shrink-0" />;
+    return <span className="codicon codicon-symbol-method text-[#3794ff] text-[13px] shrink-0" />;
   }
   if (tabId.endsWith(".sql")) {
-    return <Database className="w-3.5 h-3.5 text-[#e3b341] shrink-0" />;
+    return <span className="codicon codicon-database text-[#e3b341] text-[13px] shrink-0" />;
   }
-  return <FileText className="w-3.5 h-3.5 text-[#8b949e] shrink-0" />;
+  return <span className="codicon codicon-file text-[#8b949e] text-[13px] shrink-0" />;
 }
 
 export function Workbench() {
@@ -90,6 +82,10 @@ export function Workbench() {
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [sidebarWidth, setSidebarWidth] = useState<number>(260);
   const [draggingSidebar, setDraggingSidebar] = useState<boolean>(false);
+
+  const [secondarySidebarOpen, setSecondarySidebarOpen] = useState<boolean>(false);
+  const [secondaryWidth, setSecondaryWidth] = useState<number>(280);
+  const [draggingSecondary, setDraggingSecondary] = useState<boolean>(false);
 
   const [panelOpen, setPanelOpen] = useState<boolean>(true);
   const [panelHeight, setPanelHeight] = useState<number>(220);
@@ -119,6 +115,11 @@ export function Workbench() {
   const [terminalEntries, setTerminalEntries] = useState<TerminalEntry[]>([]);
   const [sqlResults, setSqlResults] = useState<SqlStatementResult[]>([]);
   const [sqlError, setSqlError] = useState<string | null>(null);
+  const [notifications, setNotifications] = useState<string[]>([]);
+
+  const notify = useCallback((msg: string) => {
+    setNotifications((prev) => [msg, ...prev].slice(0, 20));
+  }, []);
 
   // Restore saved workspace & welcome preference
   useEffect(() => {
@@ -156,19 +157,26 @@ export function Workbench() {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
 
-  // Smooth drag resizing for Sidebar and Bottom Panel
+  // Smooth drag resizing for Sidebar, Secondary Sidebar, and Bottom Panel
   useEffect(() => {
-    if (!draggingSidebar && !draggingPanel) return;
+    if (!draggingSidebar && !draggingSecondary && !draggingPanel) return;
 
     const onMouseMove = (e: MouseEvent) => {
       if (draggingSidebar) {
-        const nextWidth = Math.min(520, Math.max(170, e.clientX - 52));
+        const nextWidth = Math.min(520, Math.max(170, e.clientX - 46));
         setSidebarWidth(nextWidth);
+      }
+      if (draggingSecondary) {
+        const nextWidth = Math.min(
+          480,
+          Math.max(180, window.innerWidth - e.clientX - 6)
+        );
+        setSecondaryWidth(nextWidth);
       }
       if (draggingPanel) {
         const nextHeight = Math.min(
           520,
-          Math.max(100, window.innerHeight - e.clientY - 26)
+          Math.max(100, window.innerHeight - e.clientY - 30)
         );
         setPanelHeight(nextHeight);
         setPanelMaximized(false);
@@ -177,6 +185,7 @@ export function Workbench() {
 
     const onMouseUp = () => {
       setDraggingSidebar(false);
+      setDraggingSecondary(false);
       setDraggingPanel(false);
     };
 
@@ -186,7 +195,7 @@ export function Workbench() {
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseup", onMouseUp);
     };
-  }, [draggingPanel, draggingSidebar]);
+  }, [draggingPanel, draggingSecondary, draggingSidebar]);
 
   const navigateToTab = useCallback(
     (tabId: string) => {
@@ -258,7 +267,7 @@ export function Workbench() {
   }, [refreshSchema]);
 
   const activeFile =
-    activeTabId === WELCOME_TAB_ID
+    openTabs.length === 0 || activeTabId === WELCOME_TAB_ID
       ? null
       : files.find((f) => f.name === activeTabId) ?? null;
 
@@ -266,9 +275,9 @@ export function Workbench() {
     (tabId: string, e?: React.MouseEvent) => {
       e?.stopPropagation();
       const nextTabs = openTabs.filter((t) => t !== tabId);
-      setOpenTabs(nextTabs.length ? nextTabs : [WELCOME_TAB_ID]);
+      setOpenTabs(nextTabs);
       if (activeTabId === tabId) {
-        setActiveTabId(nextTabs[nextTabs.length - 1] ?? WELCOME_TAB_ID);
+        setActiveTabId(nextTabs[nextTabs.length - 1] ?? "");
       }
     },
     [activeTabId, openTabs]
@@ -305,9 +314,9 @@ export function Workbench() {
     const remaining = files.filter((f) => f.name !== name);
     setFiles(remaining);
     const nextTabs = openTabs.filter((t) => t !== name);
-    setOpenTabs(nextTabs.length ? nextTabs : [WELCOME_TAB_ID]);
+    setOpenTabs(nextTabs);
     if (activeTabId === name) {
-      setActiveTabId(nextTabs[0] || WELCOME_TAB_ID);
+      setActiveTabId(nextTabs[0] || "");
     }
   };
 
@@ -316,6 +325,7 @@ export function Workbench() {
     setOpenTabs([WELCOME_TAB_ID, "main.py", "practice.sql"]);
     navigateToTab("main.py");
     appendTerminal("system", "Workspace reset to Class 12 starter files.");
+    notify("Workspace reset to Class 12 starter files.");
   };
 
   const handleLoadLesson = (lesson: LessonItem) => {
@@ -339,6 +349,31 @@ export function Workbench() {
     navigateToTab(lesson.targetFile);
   };
 
+  const handleInsertSnippet = (snippet: string, lang: "python" | "sql") => {
+    if (activeFile && activeFile.language === lang && !activeFile.isBinary) {
+      setFiles((prev) =>
+        prev.map((f) =>
+          f.name === activeFile.name
+            ? { ...f, content: `${f.content.trimEnd()}\n\n${snippet}` }
+            : f
+        )
+      );
+      notify(`Inserted snippet into ${activeFile.name}`);
+    } else {
+      const targetName = lang === "python" ? "snippet_practice.py" : "snippet_practice.sql";
+      setFiles((prev) => {
+        const exists = prev.some((f) => f.name === targetName);
+        if (exists) {
+          return prev.map((f) =>
+            f.name === targetName ? { ...f, content: snippet } : f
+          );
+        }
+        return [...prev, { name: targetName, language: lang, content: snippet }];
+      });
+      navigateToTab(targetName);
+    }
+  };
+
   const handleResetDb = async () => {
     const base = getApiBaseUrl();
     try {
@@ -348,6 +383,7 @@ export function Workbench() {
         throw new Error(data.error || `HTTP ${res.status}`);
       }
       appendTerminal("mysql", "Sandbox database reset successfully.");
+      notify("TiDB MySQL sandbox database reset.");
       await refreshSchema();
     } catch (err) {
       appendTerminal(
@@ -518,6 +554,9 @@ export function Workbench() {
       } else if ((ctrl && e.key === "Enter") || e.key === "F5") {
         e.preventDefault();
         handleRun();
+      } else if (ctrl && e.altKey && key === "b") {
+        e.preventDefault();
+        setSecondarySidebarOpen((o) => !o);
       } else if (ctrl && key === "b") {
         e.preventDefault();
         setSidebarOpen((o) => !o);
@@ -526,8 +565,8 @@ export function Workbench() {
         setPanelOpen((o) => !o);
       } else if (ctrl && key === "s") {
         e.preventDefault();
-        appendTerminal("system", "Workspace saved to browser storage.");
-      } else if (ctrl && key === "w") {
+        notify("Workspace saved to browser storage.");
+      } else if (ctrl && key === "w" && activeTabId) {
         e.preventDefault();
         handleCloseTab(activeTabId);
       } else if (ctrl && e.shiftKey && key === "e") {
@@ -544,7 +583,7 @@ export function Workbench() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeTabId, appendTerminal, handleCloseTab, handleRun]);
+  }, [activeTabId, handleCloseTab, handleRun, notify]);
 
   const handleSelectView = (view: ActivityView) => {
     if (sidebarOpen && activeView === view) {
@@ -559,7 +598,7 @@ export function Workbench() {
     setApiUrl(url);
     localStorage.setItem("pysql_api_url", url);
     refreshSchema();
-    appendTerminal("system", `Cloud API URL updated: ${url || "(default /api)"}`);
+    notify(`Cloud API URL updated: ${url || "(default /api)"}`);
   };
 
   const handleToggleWelcomeStartup = (val: boolean) => {
@@ -592,6 +631,12 @@ export function Workbench() {
       action: () => setSidebarOpen((o) => !o),
     },
     {
+      id: "toggle-secondary",
+      label: "View: Toggle Secondary Side Bar (Class 12 Reference)",
+      shortcut: "Ctrl+Alt+B",
+      action: () => setSecondarySidebarOpen((o) => !o),
+    },
+    {
       id: "toggle-panel",
       label: "View: Toggle Terminal Panel",
       shortcut: "Ctrl+J",
@@ -604,7 +649,7 @@ export function Workbench() {
     },
     {
       id: "welcome",
-      label: "Help: Open Welcome Page",
+      label: "Help: Welcome",
       action: () => navigateToTab(WELCOME_TAB_ID),
     },
     {
@@ -629,12 +674,15 @@ export function Workbench() {
     >
       <TitleBar
         activeTabLabel={
-          activeTabId === WELCOME_TAB_ID ? "Workspace" : activeTabId
+          openTabs.length === 0 || activeTabId === WELCOME_TAB_ID
+            ? "Workspace"
+            : activeTabId
         }
         isRunning={isRunning}
         theme={theme}
         sidebarOpen={sidebarOpen}
         panelOpen={panelOpen}
+        secondarySidebarOpen={secondarySidebarOpen}
         canGoBack={navIndex > 0}
         canGoForward={navIndex < navHistory.length - 1}
         onGoBack={handleGoBack}
@@ -643,14 +691,11 @@ export function Workbench() {
           setPaletteQuery("");
           setPaletteOpen(true);
         }}
-        onOpenCommandPalette={() => {
-          setPaletteQuery(">");
-          setPaletteOpen(true);
-        }}
         onRun={handleRun}
         onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
         onToggleSidebar={() => setSidebarOpen((o) => !o)}
         onTogglePanel={() => setPanelOpen((o) => !o)}
+        onToggleSecondarySidebar={() => setSecondarySidebarOpen((o) => !o)}
         onOpenWelcome={() => navigateToTab(WELCOME_TAB_ID)}
       />
 
@@ -666,7 +711,7 @@ export function Workbench() {
         onClose={() => setPaletteOpen(false)}
       />
 
-      {/* Middle Area */}
+      {/* Middle Area: Activity Bar + Floating Sidebar + Editor/Panel + Secondary Sidebar */}
       <div className="flex-1 flex min-h-0 overflow-hidden pr-1 pb-1">
         <ActivityBar
           activeView={activeView}
@@ -727,66 +772,75 @@ export function Workbench() {
           </>
         )}
 
-        {/* Right Column: Floating Editor Group + Resizable Bottom Panel */}
+        {/* Center Column: Floating Editor Group + Resizable Bottom Panel */}
         <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
           {!panelMaximized && (
             <div
               className="flex-1 flex flex-col min-h-0 vsc-floating-card-focused"
               style={{ backgroundColor: "var(--vsc-editor)" }}
             >
-              {/* Editor Tab Bar */}
-              <div
-                className="h-[35px] flex items-center justify-between border-b select-none shrink-0"
-                style={{
-                  backgroundColor: "var(--vsc-tab-inactive)",
-                  borderColor: "var(--vsc-border)",
-                }}
-              >
-                <div className="flex items-center h-full overflow-x-auto">
-                  {openTabs.map((tabId) => {
-                    const isActive = tabId === activeTabId;
-                    const label = tabId === WELCOME_TAB_ID ? "Welcome" : tabId;
-                    return (
-                      <div
-                        key={tabId}
-                        onClick={() => navigateToTab(tabId)}
-                        className={`h-full flex items-center gap-2 px-3 text-xs border-r cursor-pointer shrink-0 ${
-                          isActive
-                            ? "bg-[var(--vsc-tab-active)] text-[var(--vsc-text-bright)] border-t-2 border-t-[var(--vsc-focus-border)]"
-                            : "text-[var(--vsc-text-muted)] hover:bg-[var(--vsc-hover)]"
-                        }`}
-                        style={{ borderRightColor: "var(--vsc-border)" }}
-                      >
-                        <TabIcon tabId={tabId} />
-                        <span className={tabId === WELCOME_TAB_ID ? "italic" : ""}>
-                          {label}
-                        </span>
-                        <button
-                          onClick={(e) => handleCloseTab(tabId, e)}
-                          className="p-0.5 rounded hover:bg-[var(--vsc-hover)] cursor-pointer"
+              {/* Editor Tab Bar (hidden when no tabs open, exact vscode.dev behavior!) */}
+              {openTabs.length > 0 && (
+                <div
+                  className="h-[35px] flex items-center justify-between border-b select-none shrink-0"
+                  style={{
+                    backgroundColor: "var(--vsc-tabs-strip)",
+                    borderColor: "var(--vsc-border)",
+                  }}
+                >
+                  <div className="flex items-center h-full overflow-x-auto">
+                    {openTabs.map((tabId) => {
+                      const isActive = tabId === activeTabId;
+                      const label = tabId === WELCOME_TAB_ID ? "Welcome" : tabId;
+                      return (
+                        <div
+                          key={tabId}
+                          onClick={() => navigateToTab(tabId)}
+                          className={`h-full flex items-center gap-2 px-3 text-[13px] border-r cursor-pointer shrink-0 ${
+                            isActive
+                              ? "bg-[var(--vsc-tab-active)] text-[var(--vsc-text-bright)] border-t border-t-[var(--vsc-focus-border)]"
+                              : "bg-[var(--vsc-tab-inactive)] text-[var(--vsc-text-muted)] hover:bg-[var(--vsc-hover)]"
+                          }`}
+                          style={{ borderRightColor: "var(--vsc-border)" }}
                         >
-                          <X className="w-3 h-3" />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
+                          <TabIcon tabId={tabId} />
+                          <span className={tabId === WELCOME_TAB_ID ? "italic" : ""}>
+                            {label}
+                          </span>
+                          <button
+                            onClick={(e) => handleCloseTab(tabId, e)}
+                            title="Close (Ctrl+W)"
+                            className="p-0.5 rounded hover:bg-[var(--vsc-hover)] cursor-pointer flex items-center"
+                          >
+                            <span className="codicon codicon-close text-[13px]" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
 
-                <div className="flex items-center gap-1 px-2 shrink-0">
-                  {activeFile && (
+                  <div className="flex items-center gap-1 px-2 shrink-0">
+                    {activeFile && (
+                      <button
+                        onClick={handleRun}
+                        title="Run File (Ctrl+Enter)"
+                        className="p-1 rounded hover:bg-[var(--vsc-hover)] text-[var(--vsc-text-muted)] hover:text-[var(--vsc-text)] cursor-pointer flex items-center"
+                      >
+                        <span className="codicon codicon-play text-[14px]" />
+                      </button>
+                    )}
                     <button
-                      onClick={handleRun}
-                      title="Run File (Ctrl+Enter)"
-                      className="p-1 rounded hover:bg-[var(--vsc-hover)] text-[var(--vsc-text-muted)] hover:text-[var(--vsc-text)] cursor-pointer"
+                      onClick={() => setSecondarySidebarOpen((o) => !o)}
+                      title="Toggle Class 12 Reference"
+                      className="p-1 rounded hover:bg-[var(--vsc-hover)] text-[var(--vsc-text-muted)] hover:text-[var(--vsc-text)] cursor-pointer flex items-center"
                     >
-                      <Play className="w-3.5 h-3.5" />
+                      <span className="codicon codicon-ellipsis text-[14px]" />
                     </button>
-                  )}
-                  <MoreHorizontal className="w-4 h-4 text-[var(--vsc-text-muted)]" />
+                  </div>
                 </div>
-              </div>
+              )}
 
-              {/* Breadcrumbs Bar (22px, exact vscode.dev mid-bar) */}
+              {/* Breadcrumbs Bar (22px) */}
               {activeFile && (
                 <div
                   className="h-[22px] px-3 flex items-center gap-1 text-[11px] border-b select-none shrink-0"
@@ -797,7 +851,7 @@ export function Workbench() {
                   }}
                 >
                   <span>pysql-workspace</span>
-                  <ChevronRight className="w-3 h-3" />
+                  <span className="codicon codicon-chevron-right text-[11px]" />
                   <TabIcon tabId={activeFile.name} />
                   <span className="text-[var(--vsc-text)]">
                     {activeFile.name}
@@ -805,9 +859,25 @@ export function Workbench() {
                 </div>
               )}
 
-              {/* Editor Body or Welcome Tab */}
+              {/* Editor Body / Welcome Tab / Empty Editor Watermark */}
               <div className="flex-1 min-h-0">
-                {activeTabId === WELCOME_TAB_ID ? (
+                {openTabs.length === 0 ? (
+                  <EditorWatermark
+                    onOpenCommandPalette={() => {
+                      setPaletteQuery(">");
+                      setPaletteOpen(true);
+                    }}
+                    onOpenSearch={() => {
+                      setActiveView("search");
+                      setSidebarOpen(true);
+                    }}
+                    onOpenQuickOpen={() => {
+                      setPaletteQuery("");
+                      setPaletteOpen(true);
+                    }}
+                    onOpenWelcome={() => navigateToTab(WELCOME_TAB_ID)}
+                  />
+                ) : activeTabId === WELCOME_TAB_ID ? (
                   <WelcomeTab
                     recentFiles={files}
                     lessons={CLASS12_LESSONS}
@@ -882,11 +952,29 @@ export function Workbench() {
             </>
           )}
         </main>
+
+        {/* Secondary Side Bar (Right Floating Card, toggled by Ctrl+Alt+B or TitleBar) */}
+        {secondarySidebarOpen && (
+          <>
+            <div
+              className="vsc-sash-vertical"
+              data-dragging={draggingSecondary}
+              onMouseDown={() => setDraggingSecondary(true)}
+            />
+            <SecondarySidebar
+              width={secondaryWidth}
+              onInsertSnippet={handleInsertSnippet}
+              onClose={() => setSecondarySidebarOpen(false)}
+            />
+          </>
+        )}
       </div>
 
       <StatusBar
         language={
-          activeTabId === WELCOME_TAB_ID
+          openTabs.length === 0
+            ? "empty"
+            : activeTabId === WELCOME_TAB_ID
             ? "welcome"
             : activeFile?.language ?? "python"
         }
@@ -896,11 +984,13 @@ export function Workbench() {
         runnerMode={runnerMode}
         dbConnected={dbConnected}
         lastDurationMs={lastDurationMs}
+        notifications={notifications}
         onCycleRunnerMode={cycleRunnerMode}
         onOpenProblems={() => {
           setPanelOpen(true);
           setActivePanelTab("problems");
         }}
+        onClearNotifications={() => setNotifications([])}
       />
     </div>
   );

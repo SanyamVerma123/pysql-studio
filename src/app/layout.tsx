@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "@vscode/codicons/dist/codicon.css";
 import "./globals.css";
 import { APP_NAME, APP_TAGLINE } from "@/lib/config";
 
