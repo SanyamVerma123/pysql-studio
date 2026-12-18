@@ -19,6 +19,7 @@ import type { WorkspaceFile, LessonItem } from "@/data/lessons";
 import type { ActivityView, DbTableSchema, RunnerMode, TerminalEntry } from "./types";
 
 interface SidebarProps {
+  width: number;
   activeView: ActivityView;
   files: WorkspaceFile[];
   activeFile: WorkspaceFile | null;
@@ -39,6 +40,8 @@ interface SidebarProps {
   onSaveApiUrl: (url: string) => void;
   onChangeRunnerMode: (mode: RunnerMode) => void;
   onRun: () => void;
+  onJumpToLine: (line: number) => void;
+  onQuickQueryTable: (table: string) => void;
 }
 
 function FileIcon({ name }: { name: string }) {
@@ -52,6 +55,7 @@ function FileIcon({ name }: { name: string }) {
 }
 
 export function Sidebar({
+  width,
   activeView,
   files,
   activeFile,
@@ -72,6 +76,8 @@ export function Sidebar({
   onSaveApiUrl,
   onChangeRunnerMode,
   onRun,
+  onJumpToLine,
+  onQuickQueryTable,
 }: SidebarProps) {
   const [newFileName, setNewFileName] = useState("");
   const [creating, setCreating] = useState(false);
@@ -141,8 +147,8 @@ export function Sidebar({
 
   return (
     <aside
-      className="w-[260px] flex flex-col select-none shrink-0 vsc-floating-card"
-      style={{ backgroundColor: "var(--vsc-sidebar)" }}
+      className="flex flex-col select-none shrink-0 vsc-floating-card"
+      style={{ backgroundColor: "var(--vsc-sidebar)", width: `${width}px` }}
     >
       {/* Header */}
       <div className="h-[35px] px-3 flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-[var(--vsc-text-muted)] shrink-0">
@@ -270,15 +276,16 @@ export function Sidebar({
                     </div>
                   ) : (
                     outlineSymbols.map((sym, i) => (
-                      <div
+                      <button
                         key={i}
-                        className="flex items-center justify-between text-[var(--vsc-text)]"
+                        onClick={() => onJumpToLine(sym.line)}
+                        className="w-full flex items-center justify-between text-[var(--vsc-text)] hover:bg-[var(--vsc-hover)] px-1 py-0.5 rounded cursor-pointer"
                       >
                         <span className="truncate">{sym.label}</span>
                         <span className="text-[var(--vsc-text-muted)] ml-2">
                           :{sym.line}
                         </span>
-                      </div>
+                      </button>
                     ))
                   )}
                 </div>
@@ -438,6 +445,12 @@ export function Sidebar({
                       </button>
                       {open && (
                         <div className="pl-6 py-0.5 space-y-0.5">
+                          <button
+                            onClick={() => onQuickQueryTable(tbl.table)}
+                            className="text-[11px] text-[var(--vsc-link)] hover:underline cursor-pointer mb-0.5"
+                          >
+                            SELECT * FROM {tbl.table}
+                          </button>
                           {tbl.columns.map((col) => (
                             <div
                               key={col.name}

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --vsc-canvas: #141414;
+  --vsc-canvas: #181818;
   --vsc-titlebar: #181818;
   --vsc-activitybar: #181818;
   --vsc-sidebar: #181818;
@@ -11,6 +11,7 @@
   --vsc-panel: #181818;
   --vsc-statusbar: #181818;
   --vsc-card: #252526;
+  --vsc-menu: #1f1f1f;
   --vsc-input: #2a2a2a;
   --vsc-border: #2b2b2b;
   --vsc-focus-border: #0078d4;
@@ -25,7 +26,7 @@
 }
 
 [data-theme="light"] {
-  --vsc-canvas: #ededed;
+  --vsc-canvas: #f3f3f3;
   --vsc-titlebar: #f8f8f8;
   --vsc-activitybar: #f8f8f8;
   --vsc-sidebar: #f8f8f8;
@@ -35,6 +36,7 @@
   --vsc-panel: #ffffff;
   --vsc-statusbar: #f8f8f8;
   --vsc-card: #f3f3f3;
+  --vsc-menu: #ffffff;
   --vsc-input: #e8e8e8;
   --vsc-border: #e0e0e0;
   --vsc-focus-border: #005fb8;
@@ -60,8 +62,9 @@ body {
   overflow: hidden;
   background-color: var(--vsc-canvas);
   color: var(--vsc-text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Oxygen,
     Ubuntu, Cantarell, sans-serif;
+  font-size: 13px;
 }
 
 .vsc-floating-card {
@@ -76,9 +79,33 @@ body {
   overflow: hidden;
 }
 
+.vsc-sash-vertical {
+  width: 4px;
+  cursor: ew-resize;
+  flex-shrink: 0;
+  transition: background-color 120ms ease;
+}
+
+.vsc-sash-vertical:hover,
+.vsc-sash-vertical[data-dragging="true"] {
+  background-color: var(--vsc-focus-border);
+}
+
+.vsc-sash-horizontal {
+  height: 4px;
+  cursor: ns-resize;
+  flex-shrink: 0;
+  transition: background-color 120ms ease;
+}
+
+.vsc-sash-horizontal:hover,
+.vsc-sash-horizontal[data-dragging="true"] {
+  background-color: var(--vsc-focus-border);
+}
+
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 
 ::-webkit-scrollbar-track {
@@ -87,7 +114,6 @@ body {
 
 ::-webkit-scrollbar-thumb {
   background: rgba(121, 121, 121, 0.35);
-  border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   X,
@@ -10,6 +10,7 @@ import {
   Sparkles,
   Play,
   MoreHorizontal,
+  ChevronRight,
 } from "lucide-react";
 import {
   CLASS12_LESSONS,
@@ -21,6 +22,7 @@ import { getApiBaseUrl } from "@/lib/config";
 import { runPythonInBrowser } from "@/lib/pyodideRunner";
 import { ActivityBar } from "./ActivityBar";
 import { BottomPanel } from "./BottomPanel";
+import { CommandPalette, type PaletteCommand } from "./CommandPalette";
 import { Sidebar } from "./Sidebar";
 import { StatusBar } from "./StatusBar";
 import { TitleBar } from "./TitleBar";
@@ -80,19 +82,31 @@ export function Workbench() {
   const [openTabs, setOpenTabs] = useState<string[]>([WELCOME_TAB_ID, "main.py"]);
   const [activeTabId, setActiveTabId] = useState<string>(WELCOME_TAB_ID);
 
-  // Back / Forward navigation history
+  // Navigation history
   const [navHistory, setNavHistory] = useState<string[]>([WELCOME_TAB_ID]);
   const [navIndex, setNavIndex] = useState<number>(0);
 
+  // Layout & Resizable Sashes
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
-  const [activeView, setActiveView] = useState<ActivityView>("explorer");
+  const [sidebarWidth, setSidebarWidth] = useState<number>(260);
+  const [draggingSidebar, setDraggingSidebar] = useState<boolean>(false);
+
   const [panelOpen, setPanelOpen] = useState<boolean>(true);
+  const [panelHeight, setPanelHeight] = useState<number>(220);
+  const [panelMaximized, setPanelMaximized] = useState<boolean>(false);
+  const [draggingPanel, setDraggingPanel] = useState<boolean>(false);
+
+  const [activeView, setActiveView] = useState<ActivityView>("explorer");
   const [activePanelTab, setActivePanelTab] = useState<PanelTab>("terminal");
-  const [commandOpen, setCommandOpen] = useState<boolean>(false);
-  const [commandFilter, setCommandFilter] = useState<string>("");
+
+  // Command Palette / Quick Open
+  const [paletteOpen, setPaletteOpen] = useState<boolean>(false);
+  const [paletteQuery, setPaletteQuery] = useState<string>("");
 
   const [cursorLine, setCursorLine] = useState<number>(1);
   const [cursorCol, setCursorCol] = useState<number>(1);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const editorRef = useRef<any>(null);
 
   const [runnerMode, setRunnerMode] = useState<RunnerMode>("auto");
   const [apiUrl, setApiUrl] = useState<string>("");
@@ -141,6 +155,38 @@ export function Workbench() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
+
+  // Smooth drag resizing for Sidebar and Bottom Panel
+  useEffect(() => {
+    if (!draggingSidebar && !draggingPanel) return;
+
+    const onMouseMove = (e: MouseEvent) => {
+      if (draggingSidebar) {
+        const nextWidth = Math.min(520, Math.max(170, e.clientX - 52));
+        setSidebarWidth(nextWidth);
+      }
+      if (draggingPanel) {
+        const nextHeight = Math.min(
+          520,
+          Math.max(100, window.innerHeight - e.clientY - 26)
+        );
+        setPanelHeight(nextHeight);
+        setPanelMaximized(false);
+      }
+    };
+
+    const onMouseUp = () => {
+      setDraggingSidebar(false);
+      setDraggingPanel(false);
+    };
+
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+    return () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+    };
+  }, [draggingPanel, draggingSidebar]);
 
   const navigateToTab = useCallback(
     (tabId: string) => {
@@ -216,15 +262,17 @@ export function Workbench() {
       ? null
       : files.find((f) => f.name === activeTabId) ?? null;
 
-  const handleCloseTab = (tabId: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const nextTabs = openTabs.filter((t) => t !== tabId);
-    setOpenTabs(nextTabs);
-    if (activeTabId === tabId) {
-      setActiveTabId(nextTabs[nextTabs.length - 1] ?? WELCOME_TAB_ID);
-      if (nextTabs.length === 0) setOpenTabs([WELCOME_TAB_ID]);
-    }
-  };
+  const handleCloseTab = useCallback(
+    (tabId: string, e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      const nextTabs = openTabs.filter((t) => t !== tabId);
+      setOpenTabs(nextTabs.length ? nextTabs : [WELCOME_TAB_ID]);
+      if (activeTabId === tabId) {
+        setActiveTabId(nextTabs[nextTabs.length - 1] ?? WELCOME_TAB_ID);
+      }
+    },
+    [activeTabId, openTabs]
+  );
 
   const handleCodeChange = (value: string | undefined) => {
     if (value === undefined || !activeFile) return;
@@ -235,19 +283,22 @@ export function Workbench() {
     );
   };
 
-  const handleCreateFile = (name: string) => {
-    if (files.some((f) => f.name === name)) {
+  const handleCreateFile = useCallback(
+    (name: string) => {
+      if (files.some((f) => f.name === name)) {
+        navigateToTab(name);
+        return;
+      }
+      const language: WorkspaceFile["language"] = name.endsWith(".py")
+        ? "python"
+        : name.endsWith(".sql")
+        ? "sql"
+        : "plaintext";
+      setFiles((prev) => [...prev, { name, language, content: "" }]);
       navigateToTab(name);
-      return;
-    }
-    const language: WorkspaceFile["language"] = name.endsWith(".py")
-      ? "python"
-      : name.endsWith(".sql")
-      ? "sql"
-      : "plaintext";
-    setFiles((prev) => [...prev, { name, language, content: "" }]);
-    navigateToTab(name);
-  };
+    },
+    [files, navigateToTab]
+  );
 
   const handleDeleteFile = (name: string) => {
     if (files.length <= 1) return;
@@ -309,61 +360,76 @@ export function Workbench() {
     }
   };
 
+  const executeSql = useCallback(
+    async (sqlText: string) => {
+      setPanelOpen(true);
+      setActivePanelTab("results");
+      setSqlError(null);
+      const base = getApiBaseUrl();
+      const res = await fetch(`${base}/api/sql/execute`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sql: sqlText }),
+      });
+      const data = (await res.json()) as SqlExecuteResponse;
+      setLastDurationMs(data.duration_ms ?? null);
+      if (!res.ok || !data.ok) {
+        setSqlError(data.error || `HTTP ${res.status}`);
+        setSqlResults(data.results || []);
+      } else {
+        setSqlResults(data.results || []);
+        refreshSchema();
+      }
+    },
+    [refreshSchema]
+  );
+
+  const executePythonFile = useCallback(
+    async (codeText: string) => {
+      setPanelOpen(true);
+      setActivePanelTab("terminal");
+      const shouldUseCloud =
+        runnerMode === "cloud" ||
+        (runnerMode === "auto" && usesMysql(codeText));
+
+      if (shouldUseCloud) {
+        const base = getApiBaseUrl();
+        const res = await fetch(`${base}/api/python/execute`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: codeText }),
+        });
+        const data = await res.json();
+        setLastDurationMs(data.duration_ms ?? null);
+        if (data.stdout) appendTerminal("python-cloud", data.stdout);
+        if (data.stderr) appendTerminal("python-cloud", data.stderr, true);
+        if (!data.stdout && !data.stderr) {
+          appendTerminal("python-cloud", "(Program finished with no output)");
+        }
+      } else {
+        const result = await runPythonInBrowser(codeText, files);
+        setLastDurationMs(result.durationMs);
+        setFiles(result.updatedFiles);
+        if (result.stdout) appendTerminal("python-wasm", result.stdout);
+        if (result.stderr) appendTerminal("python-wasm", result.stderr, true);
+        if (!result.stdout && !result.stderr) {
+          appendTerminal("python-wasm", "(Program finished with no output)");
+        }
+      }
+    },
+    [appendTerminal, files, runnerMode]
+  );
+
   const handleRun = useCallback(async () => {
     if (!activeFile || isRunning) return;
     setIsRunning(true);
-    setPanelOpen(true);
-
     try {
       if (activeFile.language === "sql") {
-        setActivePanelTab("results");
-        setSqlError(null);
-        const base = getApiBaseUrl();
-        const res = await fetch(`${base}/api/sql/execute`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sql: activeFile.content }),
-        });
-        const data = (await res.json()) as SqlExecuteResponse;
-        setLastDurationMs(data.duration_ms ?? null);
-        if (!res.ok || !data.ok) {
-          setSqlError(data.error || `HTTP ${res.status}`);
-          setSqlResults(data.results || []);
-        } else {
-          setSqlResults(data.results || []);
-          refreshSchema();
-        }
+        await executeSql(activeFile.content);
       } else if (activeFile.language === "python") {
-        setActivePanelTab("terminal");
-        const shouldUseCloud =
-          runnerMode === "cloud" ||
-          (runnerMode === "auto" && usesMysql(activeFile.content));
-
-        if (shouldUseCloud) {
-          const base = getApiBaseUrl();
-          const res = await fetch(`${base}/api/python/execute`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ code: activeFile.content }),
-          });
-          const data = await res.json();
-          setLastDurationMs(data.duration_ms ?? null);
-          if (data.stdout) appendTerminal("python-cloud", data.stdout);
-          if (data.stderr) appendTerminal("python-cloud", data.stderr, true);
-          if (!data.stdout && !data.stderr) {
-            appendTerminal("python-cloud", "(Program finished with no output)");
-          }
-        } else {
-          const result = await runPythonInBrowser(activeFile.content, files);
-          setLastDurationMs(result.durationMs);
-          setFiles(result.updatedFiles);
-          if (result.stdout) appendTerminal("python-wasm", result.stdout);
-          if (result.stderr) appendTerminal("python-wasm", result.stderr, true);
-          if (!result.stdout && !result.stderr) {
-            appendTerminal("python-wasm", "(Program finished with no output)");
-          }
-        }
+        await executePythonFile(activeFile.content);
       } else {
+        setPanelOpen(true);
         setActivePanelTab("terminal");
         appendTerminal(
           "system",
@@ -373,33 +439,112 @@ export function Workbench() {
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       if (activeFile.language === "sql") {
-        setSqlError(
-          `Cloud API unreachable (${msg}). Start the FastAPI backend or configure Cloud API URL in Settings.`
-        );
+        setSqlError(`Cloud API unreachable (${msg}).`);
       } else {
         appendTerminal("system", `Execution error: ${msg}`, true);
       }
     } finally {
       setIsRunning(false);
     }
-  }, [activeFile, appendTerminal, files, isRunning, refreshSchema, runnerMode]);
+  }, [activeFile, appendTerminal, executePythonFile, executeSql, isRunning]);
 
-  // Global shortcuts: Ctrl+Enter (Run) and Ctrl+P (Quick Open)
+  const handleTerminalCommand = async (raw: string) => {
+    appendTerminal("shell", `$ ${raw}`);
+    const [cmd, ...rest] = raw.split(/\s+/);
+    const arg = rest.join(" ");
+
+    if (cmd === "clear" || cmd === "cls") {
+      setTerminalEntries([]);
+    } else if (cmd === "help") {
+      appendTerminal(
+        "shell",
+        "Commands: ls | cat <file> | python <file.py> | sql <query> | clear"
+      );
+    } else if (cmd === "ls") {
+      appendTerminal("shell", files.map((f) => f.name).join("  "));
+    } else if (cmd === "cat") {
+      const target = files.find((f) => f.name === arg);
+      if (!target) appendTerminal("shell", `cat: ${arg}: No such file`, true);
+      else appendTerminal("shell", target.content || "(empty file)");
+    } else if (cmd === "python" || cmd === "python3") {
+      const target = files.find((f) => f.name === arg);
+      if (!target) appendTerminal("shell", `python: can't open '${arg}'`, true);
+      else await executePythonFile(target.content);
+    } else if (cmd === "sql") {
+      if (!arg) appendTerminal("shell", "Usage: sql SELECT * FROM students;", true);
+      else await executeSql(arg);
+    } else {
+      appendTerminal("shell", `Unknown command '${cmd}'. Type 'help'.`, true);
+    }
+  };
+
+  const handleQuickQueryTable = async (table: string) => {
+    const queryFile = "quick_query.sql";
+    const sql = `SELECT * FROM ${table} LIMIT 50;\n`;
+    setFiles((prev) => {
+      const exists = prev.some((f) => f.name === queryFile);
+      if (exists) {
+        return prev.map((f) =>
+          f.name === queryFile ? { ...f, content: sql } : f
+        );
+      }
+      return [...prev, { name: queryFile, language: "sql", content: sql }];
+    });
+    navigateToTab(queryFile);
+    await executeSql(sql);
+  };
+
+  const handleJumpToLine = (line: number) => {
+    if (!editorRef.current) return;
+    editorRef.current.revealLineInCenter(line);
+    editorRef.current.setPosition({ lineNumber: line, column: 1 });
+    editorRef.current.focus();
+  };
+
+  // Global VS Code Keyboard Shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      const ctrl = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+
+      if (e.key === "F1" || (ctrl && e.shiftKey && key === "p")) {
+        e.preventDefault();
+        setPaletteQuery(">");
+        setPaletteOpen(true);
+      } else if (ctrl && !e.shiftKey && key === "p") {
+        e.preventDefault();
+        setPaletteQuery("");
+        setPaletteOpen(true);
+      } else if ((ctrl && e.key === "Enter") || e.key === "F5") {
         e.preventDefault();
         handleRun();
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") {
+      } else if (ctrl && key === "b") {
         e.preventDefault();
-        setCommandOpen((o) => !o);
+        setSidebarOpen((o) => !o);
+      } else if (ctrl && (key === "j" || e.key === "`")) {
+        e.preventDefault();
+        setPanelOpen((o) => !o);
+      } else if (ctrl && key === "s") {
+        e.preventDefault();
+        appendTerminal("system", "Workspace saved to browser storage.");
+      } else if (ctrl && key === "w") {
+        e.preventDefault();
+        handleCloseTab(activeTabId);
+      } else if (ctrl && e.shiftKey && key === "e") {
+        e.preventDefault();
+        setActiveView("explorer");
+        setSidebarOpen(true);
+      } else if (ctrl && e.shiftKey && key === "f") {
+        e.preventDefault();
+        setActiveView("search");
+        setSidebarOpen(true);
       } else if (e.key === "Escape") {
-        setCommandOpen(false);
+        setPaletteOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleRun]);
+  }, [activeTabId, appendTerminal, handleCloseTab, handleRun]);
 
   const handleSelectView = (view: ActivityView) => {
     if (sidebarOpen && activeView === view) {
@@ -427,6 +572,53 @@ export function Workbench() {
     setRunnerMode(order[(order.indexOf(runnerMode) + 1) % order.length]);
   };
 
+  const commands: PaletteCommand[] = [
+    {
+      id: "run",
+      label: "Run Active File (Python / MySQL)",
+      shortcut: "Ctrl+Enter",
+      action: handleRun,
+    },
+    {
+      id: "new-file",
+      label: "File: New Python File",
+      shortcut: "Ctrl+N",
+      action: () => handleCreateFile(`script_${files.length + 1}.py`),
+    },
+    {
+      id: "toggle-sidebar",
+      label: "View: Toggle Primary Side Bar",
+      shortcut: "Ctrl+B",
+      action: () => setSidebarOpen((o) => !o),
+    },
+    {
+      id: "toggle-panel",
+      label: "View: Toggle Terminal Panel",
+      shortcut: "Ctrl+J",
+      action: () => setPanelOpen((o) => !o),
+    },
+    {
+      id: "toggle-theme",
+      label: "Preferences: Toggle Dark / Light Color Theme",
+      action: () => setTheme((t) => (t === "dark" ? "light" : "dark")),
+    },
+    {
+      id: "welcome",
+      label: "Help: Open Welcome Page",
+      action: () => navigateToTab(WELCOME_TAB_ID),
+    },
+    {
+      id: "reset-ws",
+      label: "Workspace: Reset Class 12 Starter Files",
+      action: handleResetWorkspace,
+    },
+    {
+      id: "reset-db",
+      label: "MySQL: Reset Sandbox Tables",
+      action: handleResetDb,
+    },
+  ];
+
   const problemCount =
     terminalEntries.filter((e) => e.isError).length + (sqlError ? 1 : 0);
 
@@ -447,7 +639,14 @@ export function Workbench() {
         canGoForward={navIndex < navHistory.length - 1}
         onGoBack={handleGoBack}
         onGoForward={handleGoForward}
-        onOpenCommandCenter={() => setCommandOpen(true)}
+        onOpenQuickOpen={() => {
+          setPaletteQuery("");
+          setPaletteOpen(true);
+        }}
+        onOpenCommandPalette={() => {
+          setPaletteQuery(">");
+          setPaletteOpen(true);
+        }}
         onRun={handleRun}
         onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
         onToggleSidebar={() => setSidebarOpen((o) => !o)}
@@ -455,72 +654,20 @@ export function Workbench() {
         onOpenWelcome={() => navigateToTab(WELCOME_TAB_ID)}
       />
 
-      {/* Quick Open / Command Center Modal */}
-      {commandOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-start justify-center pt-12 bg-black/40"
-          onClick={() => setCommandOpen(false)}
-        >
-          <div
-            className="w-full max-w-lg rounded-md border shadow-2xl overflow-hidden"
-            style={{
-              backgroundColor: "var(--vsc-card)",
-              borderColor: "var(--vsc-border)",
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <input
-              autoFocus
-              type="text"
-              value={commandFilter}
-              onChange={(e) => setCommandFilter(e.target.value)}
-              placeholder="Type a file name or Class 12 lesson..."
-              className="w-full px-3 py-2 text-xs bg-[var(--vsc-editor)] border-b border-[var(--vsc-border)] text-[var(--vsc-text-bright)] outline-none"
-            />
-            <div className="max-h-64 overflow-y-auto py-1 text-xs">
-              {files
-                .filter((f) =>
-                  f.name.toLowerCase().includes(commandFilter.toLowerCase())
-                )
-                .map((f) => (
-                  <button
-                    key={f.name}
-                    onClick={() => {
-                      navigateToTab(f.name);
-                      setCommandOpen(false);
-                      setCommandFilter("");
-                    }}
-                    className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-[var(--vsc-accent)] hover:text-white cursor-pointer"
-                  >
-                    <TabIcon tabId={f.name} />
-                    <span>{f.name}</span>
-                  </button>
-                ))}
-              {CLASS12_LESSONS.filter((l) =>
-                l.title.toLowerCase().includes(commandFilter.toLowerCase())
-              ).map((l) => (
-                <button
-                  key={l.id}
-                  onClick={() => {
-                    handleLoadLesson(l);
-                    setCommandOpen(false);
-                    setCommandFilter("");
-                  }}
-                  className="w-full text-left px-3 py-1.5 flex items-center justify-between hover:bg-[var(--vsc-accent)] hover:text-white cursor-pointer"
-                >
-                  <span className="truncate">{l.title}</span>
-                  <span className="text-[10px] opacity-75 ml-2 shrink-0">
-                    Lesson
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      <CommandPalette
+        open={paletteOpen}
+        query={paletteQuery}
+        files={files}
+        lessons={CLASS12_LESSONS}
+        commands={commands}
+        onChangeQuery={setPaletteQuery}
+        onSelectFile={navigateToTab}
+        onSelectLesson={handleLoadLesson}
+        onClose={() => setPaletteOpen(false)}
+      />
 
-      {/* Middle Area: Activity Bar + Floating Sidebar + Floating Editor/Panel */}
-      <div className="flex-1 flex min-h-0 overflow-hidden pr-1 pb-1 gap-1">
+      {/* Middle Area */}
+      <div className="flex-1 flex min-h-0 overflow-hidden pr-1 pb-1">
         <ActivityBar
           activeView={activeView}
           sidebarOpen={sidebarOpen}
@@ -533,147 +680,206 @@ export function Workbench() {
           onRun={handleRun}
           onOpenWelcome={() => navigateToTab(WELCOME_TAB_ID)}
           onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+          onToggleSidebar={() => setSidebarOpen((o) => !o)}
+          onTogglePanel={() => setPanelOpen((o) => !o)}
+          onOpenCommandPalette={() => {
+            setPaletteQuery(">");
+            setPaletteOpen(true);
+          }}
+          onOpenQuickOpen={() => {
+            setPaletteQuery("");
+            setPaletteOpen(true);
+          }}
         />
 
         {sidebarOpen && (
-          <Sidebar
-            activeView={activeView}
-            files={files}
-            activeFile={activeFile}
-            activeTabId={activeTabId}
-            lessons={CLASS12_LESSONS}
-            dbSchema={dbSchema}
-            dbLoading={dbLoading}
-            apiUrl={apiUrl}
-            runnerMode={runnerMode}
-            terminalEntries={terminalEntries}
-            onSelectFile={navigateToTab}
-            onCreateFile={handleCreateFile}
-            onDeleteFile={handleDeleteFile}
-            onResetWorkspace={handleResetWorkspace}
-            onLoadLesson={handleLoadLesson}
-            onRefreshSchema={refreshSchema}
-            onResetDb={handleResetDb}
-            onSaveApiUrl={handleSaveApiUrl}
-            onChangeRunnerMode={setRunnerMode}
-            onRun={handleRun}
-          />
+          <>
+            <Sidebar
+              width={sidebarWidth}
+              activeView={activeView}
+              files={files}
+              activeFile={activeFile}
+              activeTabId={activeTabId}
+              lessons={CLASS12_LESSONS}
+              dbSchema={dbSchema}
+              dbLoading={dbLoading}
+              apiUrl={apiUrl}
+              runnerMode={runnerMode}
+              terminalEntries={terminalEntries}
+              onSelectFile={navigateToTab}
+              onCreateFile={handleCreateFile}
+              onDeleteFile={handleDeleteFile}
+              onResetWorkspace={handleResetWorkspace}
+              onLoadLesson={handleLoadLesson}
+              onRefreshSchema={refreshSchema}
+              onResetDb={handleResetDb}
+              onSaveApiUrl={handleSaveApiUrl}
+              onChangeRunnerMode={setRunnerMode}
+              onRun={handleRun}
+              onJumpToLine={handleJumpToLine}
+              onQuickQueryTable={handleQuickQueryTable}
+            />
+            <div
+              className="vsc-sash-vertical"
+              data-dragging={draggingSidebar}
+              onMouseDown={() => setDraggingSidebar(true)}
+            />
+          </>
         )}
 
-        {/* Right Column: Floating Editor Group + Floating Bottom Panel */}
-        <main className="flex-1 flex flex-col min-w-0 gap-1 overflow-hidden">
-          {/* Floating Editor Card with VS Code Blue Focus Ring */}
-          <div
-            className="flex-1 flex flex-col min-h-0 vsc-floating-card-focused"
-            style={{ backgroundColor: "var(--vsc-editor)" }}
-          >
-            {/* Editor Tab Bar */}
+        {/* Right Column: Floating Editor Group + Resizable Bottom Panel */}
+        <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
+          {!panelMaximized && (
             <div
-              className="h-[35px] flex items-center justify-between border-b select-none shrink-0"
-              style={{
-                backgroundColor: "var(--vsc-tab-inactive)",
-                borderColor: "var(--vsc-border)",
-              }}
+              className="flex-1 flex flex-col min-h-0 vsc-floating-card-focused"
+              style={{ backgroundColor: "var(--vsc-editor)" }}
             >
-              <div className="flex items-center h-full overflow-x-auto">
-                {openTabs.map((tabId) => {
-                  const isActive = tabId === activeTabId;
-                  const label = tabId === WELCOME_TAB_ID ? "Welcome" : tabId;
-                  return (
-                    <div
-                      key={tabId}
-                      onClick={() => navigateToTab(tabId)}
-                      className={`h-full flex items-center gap-2 px-3 text-xs border-r cursor-pointer shrink-0 ${
-                        isActive
-                          ? "bg-[var(--vsc-tab-active)] text-[var(--vsc-text-bright)] border-t-2 border-t-[var(--vsc-focus-border)]"
-                          : "text-[var(--vsc-text-muted)] hover:bg-[var(--vsc-hover)]"
-                      }`}
-                      style={{ borderRightColor: "var(--vsc-border)" }}
-                    >
-                      <TabIcon tabId={tabId} />
-                      <span className={tabId === WELCOME_TAB_ID ? "italic" : ""}>
-                        {label}
-                      </span>
-                      <button
-                        onClick={(e) => handleCloseTab(tabId, e)}
-                        className="p-0.5 rounded hover:bg-[var(--vsc-hover)] cursor-pointer"
+              {/* Editor Tab Bar */}
+              <div
+                className="h-[35px] flex items-center justify-between border-b select-none shrink-0"
+                style={{
+                  backgroundColor: "var(--vsc-tab-inactive)",
+                  borderColor: "var(--vsc-border)",
+                }}
+              >
+                <div className="flex items-center h-full overflow-x-auto">
+                  {openTabs.map((tabId) => {
+                    const isActive = tabId === activeTabId;
+                    const label = tabId === WELCOME_TAB_ID ? "Welcome" : tabId;
+                    return (
+                      <div
+                        key={tabId}
+                        onClick={() => navigateToTab(tabId)}
+                        className={`h-full flex items-center gap-2 px-3 text-xs border-r cursor-pointer shrink-0 ${
+                          isActive
+                            ? "bg-[var(--vsc-tab-active)] text-[var(--vsc-text-bright)] border-t-2 border-t-[var(--vsc-focus-border)]"
+                            : "text-[var(--vsc-text-muted)] hover:bg-[var(--vsc-hover)]"
+                        }`}
+                        style={{ borderRightColor: "var(--vsc-border)" }}
                       >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  );
-                })}
+                        <TabIcon tabId={tabId} />
+                        <span className={tabId === WELCOME_TAB_ID ? "italic" : ""}>
+                          {label}
+                        </span>
+                        <button
+                          onClick={(e) => handleCloseTab(tabId, e)}
+                          className="p-0.5 rounded hover:bg-[var(--vsc-hover)] cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-1 px-2 shrink-0">
+                  {activeFile && (
+                    <button
+                      onClick={handleRun}
+                      title="Run File (Ctrl+Enter)"
+                      className="p-1 rounded hover:bg-[var(--vsc-hover)] text-[var(--vsc-text-muted)] hover:text-[var(--vsc-text)] cursor-pointer"
+                    >
+                      <Play className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  <MoreHorizontal className="w-4 h-4 text-[var(--vsc-text-muted)]" />
+                </div>
               </div>
 
-              <div className="flex items-center gap-1 px-2 shrink-0">
-                {activeFile && (
-                  <button
-                    onClick={handleRun}
-                    title="Run File (Ctrl+Enter)"
-                    className="p-1 rounded hover:bg-[var(--vsc-hover)] text-[var(--vsc-text-muted)] hover:text-[var(--vsc-text)] cursor-pointer"
-                  >
-                    <Play className="w-3.5 h-3.5" />
-                  </button>
-                )}
-                <MoreHorizontal className="w-4 h-4 text-[var(--vsc-text-muted)]" />
+              {/* Breadcrumbs Bar (22px, exact vscode.dev mid-bar) */}
+              {activeFile && (
+                <div
+                  className="h-[22px] px-3 flex items-center gap-1 text-[11px] border-b select-none shrink-0"
+                  style={{
+                    backgroundColor: "var(--vsc-editor)",
+                    borderColor: "var(--vsc-border)",
+                    color: "var(--vsc-text-muted)",
+                  }}
+                >
+                  <span>pysql-workspace</span>
+                  <ChevronRight className="w-3 h-3" />
+                  <TabIcon tabId={activeFile.name} />
+                  <span className="text-[var(--vsc-text)]">
+                    {activeFile.name}
+                  </span>
+                </div>
+              )}
+
+              {/* Editor Body or Welcome Tab */}
+              <div className="flex-1 min-h-0">
+                {activeTabId === WELCOME_TAB_ID ? (
+                  <WelcomeTab
+                    recentFiles={files}
+                    lessons={CLASS12_LESSONS}
+                    showOnStartup={showWelcomeOnStartup}
+                    onToggleShowOnStartup={handleToggleWelcomeStartup}
+                    onNewFile={() => {
+                      setActiveView("explorer");
+                      setSidebarOpen(true);
+                      handleCreateFile(`script_${files.length + 1}.py`);
+                    }}
+                    onOpenFile={navigateToTab}
+                    onLoadLesson={handleLoadLesson}
+                  />
+                ) : activeFile ? (
+                  <MonacoEditor
+                    height="100%"
+                    path={activeFile.name}
+                    language={activeFile.language}
+                    value={activeFile.content}
+                    theme={theme === "dark" ? "vs-dark" : "light"}
+                    onChange={handleCodeChange}
+                    onMount={(editor) => {
+                      editorRef.current = editor;
+                      editor.onDidChangeCursorPosition((e) => {
+                        setCursorLine(e.position.lineNumber);
+                        setCursorCol(e.position.column);
+                      });
+                    }}
+                    options={{
+                      readOnly: Boolean(activeFile.isBinary),
+                      minimap: { enabled: false },
+                      fontSize: 14,
+                      fontFamily:
+                        "'Cascadia Code', Consolas, 'Courier New', monospace",
+                      lineNumbers: "on",
+                      automaticLayout: true,
+                      scrollBeyondLastLine: false,
+                      tabSize: 4,
+                      wordWrap: "on",
+                    }}
+                  />
+                ) : null}
               </div>
             </div>
-
-            {/* Editor Body or Welcome Tab */}
-            <div className="flex-1 min-h-0">
-              {activeTabId === WELCOME_TAB_ID ? (
-                <WelcomeTab
-                  recentFiles={files}
-                  lessons={CLASS12_LESSONS}
-                  showOnStartup={showWelcomeOnStartup}
-                  onToggleShowOnStartup={handleToggleWelcomeStartup}
-                  onNewFile={() => {
-                    setActiveView("explorer");
-                    setSidebarOpen(true);
-                    handleCreateFile(`script_${files.length + 1}.py`);
-                  }}
-                  onOpenFile={navigateToTab}
-                  onLoadLesson={handleLoadLesson}
-                />
-              ) : activeFile ? (
-                <MonacoEditor
-                  height="100%"
-                  path={activeFile.name}
-                  language={activeFile.language}
-                  value={activeFile.content}
-                  theme={theme === "dark" ? "vs-dark" : "light"}
-                  onChange={handleCodeChange}
-                  onMount={(editor) => {
-                    editor.onDidChangeCursorPosition((e) => {
-                      setCursorLine(e.position.lineNumber);
-                      setCursorCol(e.position.column);
-                    });
-                  }}
-                  options={{
-                    readOnly: Boolean(activeFile.isBinary),
-                    minimap: { enabled: false },
-                    fontSize: 14,
-                    lineNumbers: "on",
-                    automaticLayout: true,
-                    scrollBeyondLastLine: false,
-                    tabSize: 4,
-                    wordWrap: "on",
-                  }}
-                />
-              ) : null}
-            </div>
-          </div>
+          )}
 
           {panelOpen && (
-            <BottomPanel
-              activeTab={activePanelTab}
-              terminalEntries={terminalEntries}
-              sqlResults={sqlResults}
-              sqlError={sqlError}
-              onSelectTab={setActivePanelTab}
-              onClearTerminal={() => setTerminalEntries([])}
-              onClosePanel={() => setPanelOpen(false)}
-            />
+            <>
+              {!panelMaximized && (
+                <div
+                  className="vsc-sash-horizontal"
+                  data-dragging={draggingPanel}
+                  onMouseDown={() => setDraggingPanel(true)}
+                />
+              )}
+              <BottomPanel
+                height={panelHeight}
+                maximized={panelMaximized}
+                activeTab={activePanelTab}
+                terminalEntries={terminalEntries}
+                sqlResults={sqlResults}
+                sqlError={sqlError}
+                onSelectTab={setActivePanelTab}
+                onClearTerminal={() => setTerminalEntries([])}
+                onToggleMaximize={() => setPanelMaximized((m) => !m)}
+                onClosePanel={() => {
+                  setPanelOpen(false);
+                  setPanelMaximized(false);
+                }}
+                onTerminalCommand={handleTerminalCommand}
+              />
+            </>
           )}
         </main>
       </div>

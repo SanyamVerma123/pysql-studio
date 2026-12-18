@@ -6,7 +6,7 @@ export type ActivityView =
   | "database"
   | "settings";
 
-export type PanelTab = "problems" | "terminal" | "results";
+export type PanelTab = "problems" | "output" | "terminal" | "results";
 export type RunnerMode = "auto" | "browser" | "cloud";
 
 export interface SqlStatementResult {
@@ -32,7 +32,7 @@ export interface DbTableSchema {
 export interface TerminalEntry {
   id: string;
   timestamp: string;
-  source: "python-wasm" | "python-cloud" | "mysql" | "system";
+  source: "python-wasm" | "python-cloud" | "mysql" | "shell" | "system";
   text: string;
   isError?: boolean;
 }
