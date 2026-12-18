@@ -10,7 +10,7 @@ interface ActivityBarProps {
   onNewFile: () => void;
   onRun: () => void;
   onOpenWelcome: () => void;
-  onToggleTheme: () => void;
+  onOpenThemePicker: () => void;
   onToggleSidebar: () => void;
   onTogglePanel: () => void;
   onOpenCommandPalette: () => void;
@@ -44,7 +44,7 @@ export function ActivityBar({
   onNewFile,
   onRun,
   onOpenWelcome,
-  onToggleTheme,
+  onOpenThemePicker,
   onToggleSidebar,
   onTogglePanel,
   onOpenCommandPalette,
@@ -68,10 +68,10 @@ export function ActivityBar({
         setMenuOpen(false);
         setGearOpen(false);
       }}
-      className="w-full text-left px-3 py-1.5 flex items-center justify-between hover:bg-[var(--vsc-selection)] hover:text-white cursor-pointer"
+      className="w-full text-left px-3 py-1.5 flex items-center justify-between font-medium hover:bg-[var(--vsc-selection)] hover:text-white cursor-pointer"
     >
       <span>{label}</span>
-      {shortcut && <span className="text-[11px] opacity-70 ml-4">{shortcut}</span>}
+      {shortcut && <span className="text-[11px] opacity-75 ml-4">{shortcut}</span>}
     </button>
   );
 
@@ -88,7 +88,8 @@ export function ActivityBar({
             setGearOpen(false);
           }}
           title="Application Menu"
-          className="w-full h-[36px] flex items-center justify-center text-[rgba(255,255,255,0.65)] hover:text-white cursor-pointer"
+          className="w-full h-[36px] flex items-center justify-center cursor-pointer"
+          style={{ color: "var(--vsc-activity-inactive)" }}
         >
           <span className="codicon codicon-menu text-[18px]" />
         </button>
@@ -116,7 +117,7 @@ export function ActivityBar({
             <MenuRow label="Panel" shortcut="Ctrl+J" onClick={onTogglePanel} />
             <div className="my-1 border-t border-[var(--vsc-border)]" />
             <MenuRow label="Run Active File" shortcut="Ctrl+Enter" onClick={onRun} />
-            <MenuRow label="Color Theme" onClick={onToggleTheme} />
+            <MenuRow label="Color Theme..." onClick={onOpenThemePicker} />
           </div>
         )}
 
@@ -127,14 +128,18 @@ export function ActivityBar({
               key={id}
               onClick={() => onSelectView(id)}
               title={label}
-              className={`relative w-full h-[40px] flex items-center justify-center transition-colors cursor-pointer ${
-                isActive
-                  ? "text-white"
-                  : "text-[rgba(255,255,255,0.4)] hover:text-white"
-              }`}
+              className="relative w-full h-[40px] flex items-center justify-center transition-colors cursor-pointer"
+              style={{
+                color: isActive
+                  ? "var(--vsc-activity-fg)"
+                  : "var(--vsc-activity-inactive)",
+              }}
             >
               {isActive && (
-                <span className="absolute left-0 top-1 bottom-1 w-[2px] bg-white" />
+                <span
+                  className="absolute left-0 top-1 bottom-1 w-[2px]"
+                  style={{ backgroundColor: "var(--vsc-activity-fg)" }}
+                />
               )}
               <span className={`codicon ${codicon} text-[22px]`} />
             </button>
@@ -147,7 +152,8 @@ export function ActivityBar({
         <button
           onClick={onOpenWelcome}
           title="Accounts"
-          className="w-full h-[40px] flex items-center justify-center text-[rgba(255,255,255,0.4)] hover:text-white cursor-pointer"
+          className="w-full h-[40px] flex items-center justify-center cursor-pointer"
+          style={{ color: "var(--vsc-activity-inactive)" }}
         >
           <span className="codicon codicon-account text-[22px]" />
         </button>
@@ -157,14 +163,19 @@ export function ActivityBar({
             setMenuOpen(false);
           }}
           title="Manage"
-          className={`relative w-full h-[40px] flex items-center justify-center transition-colors cursor-pointer ${
-            sidebarOpen && activeView === "settings"
-              ? "text-white"
-              : "text-[rgba(255,255,255,0.4)] hover:text-white"
-          }`}
+          className="relative w-full h-[40px] flex items-center justify-center transition-colors cursor-pointer"
+          style={{
+            color:
+              sidebarOpen && activeView === "settings"
+                ? "var(--vsc-activity-fg)"
+                : "var(--vsc-activity-inactive)",
+          }}
         >
           {sidebarOpen && activeView === "settings" && (
-            <span className="absolute left-0 top-1 bottom-1 w-[2px] bg-white" />
+            <span
+              className="absolute left-0 top-1 bottom-1 w-[2px]"
+              style={{ backgroundColor: "var(--vsc-activity-fg)" }}
+            />
           )}
           <span className="codicon codicon-settings-gear text-[22px]" />
         </button>
@@ -185,7 +196,7 @@ export function ActivityBar({
               onClick={onOpenCommandPalette}
             />
             <MenuRow label="Settings" onClick={() => onSelectView("settings")} />
-            <MenuRow label="Color Theme" onClick={onToggleTheme} />
+            <MenuRow label="Themes: Color Theme..." onClick={onOpenThemePicker} />
             <MenuRow label="Welcome" onClick={onOpenWelcome} />
           </div>
         )}

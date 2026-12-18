@@ -1,9 +1,12 @@
 @import "tailwindcss";
 
-:root {
+:root,
+[data-theme="dark-plus"] {
   --vsc-canvas: #3c3c3c;
   --vsc-titlebar: #3c3c3c;
   --vsc-activitybar: #333333;
+  --vsc-activity-fg: #ffffff;
+  --vsc-activity-inactive: rgba(255, 255, 255, 0.55);
   --vsc-sidebar: #252526;
   --vsc-editor: #1e1e1e;
   --vsc-tab-active: #1e1e1e;
@@ -14,27 +17,128 @@
   --vsc-statusbar-fg: #ffffff;
   --vsc-card: #252526;
   --vsc-menu: #252526;
-  --vsc-input: rgba(255, 255, 255, 0.05);
+  --vsc-input: rgba(255, 255, 255, 0.08);
   --vsc-border: #3e3e3e;
   --vsc-focus-border: #007fd4;
   --vsc-accent: #007acc;
   --vsc-button: #0e639c;
   --vsc-button-hover: #1177bb;
-  --vsc-link: #3794ff;
-  --vsc-text: #cccccc;
+  --vsc-link: #4daafc;
+  --vsc-text: #d8d8d8;
   --vsc-text-bright: #ffffff;
-  --vsc-text-muted: rgba(204, 204, 204, 0.6);
+  --vsc-text-muted: #9da5b4;
   --vsc-hover: #2a2d2e;
   --vsc-selection: #04395e;
-  --vsc-kbd-bg: rgba(128, 128, 128, 0.17);
-  --vsc-kbd-border: rgba(204, 204, 204, 0.25);
+  --vsc-kbd-bg: rgba(128, 128, 128, 0.22);
+  --vsc-kbd-border: rgba(204, 204, 204, 0.3);
   --vsc-radius: 8px;
 }
 
-[data-theme="light"] {
+[data-theme="dark-modern"] {
+  --vsc-canvas: #181818;
+  --vsc-titlebar: #181818;
+  --vsc-activitybar: #181818;
+  --vsc-activity-fg: #ffffff;
+  --vsc-activity-inactive: rgba(255, 255, 255, 0.55);
+  --vsc-sidebar: #181818;
+  --vsc-editor: #1f1f1f;
+  --vsc-tab-active: #1f1f1f;
+  --vsc-tab-inactive: #181818;
+  --vsc-tabs-strip: #181818;
+  --vsc-panel: #181818;
+  --vsc-statusbar: #181818;
+  --vsc-statusbar-fg: #cccccc;
+  --vsc-card: #222222;
+  --vsc-menu: #1f1f1f;
+  --vsc-input: #2a2a2a;
+  --vsc-border: #2b2b2b;
+  --vsc-focus-border: #0078d4;
+  --vsc-accent: #0078d4;
+  --vsc-button: #0078d4;
+  --vsc-button-hover: #106ebe;
+  --vsc-link: #4daafc;
+  --vsc-text: #d8d8d8;
+  --vsc-text-bright: #ffffff;
+  --vsc-text-muted: #9da5b4;
+  --vsc-hover: #2a2d2e;
+  --vsc-selection: #04395e;
+  --vsc-kbd-bg: rgba(128, 128, 128, 0.22);
+  --vsc-kbd-border: rgba(204, 204, 204, 0.3);
+  --vsc-radius: 8px;
+}
+
+[data-theme="monokai"] {
+  --vsc-canvas: #1e1f1c;
+  --vsc-titlebar: #1e1f1c;
+  --vsc-activitybar: #272822;
+  --vsc-activity-fg: #f8f8f2;
+  --vsc-activity-inactive: rgba(248, 248, 242, 0.5);
+  --vsc-sidebar: #1e1f1c;
+  --vsc-editor: #272822;
+  --vsc-tab-active: #272822;
+  --vsc-tab-inactive: #34352f;
+  --vsc-tabs-strip: #1e1f1c;
+  --vsc-panel: #1e1f1c;
+  --vsc-statusbar: #414339;
+  --vsc-statusbar-fg: #f8f8f2;
+  --vsc-card: #2d2e27;
+  --vsc-menu: #272822;
+  --vsc-input: #383a32;
+  --vsc-border: #49483e;
+  --vsc-focus-border: #a6e22e;
+  --vsc-accent: #75715e;
+  --vsc-button: #75715e;
+  --vsc-button-hover: #8d8871;
+  --vsc-link: #66d9ef;
+  --vsc-text: #f8f8f2;
+  --vsc-text-bright: #ffffff;
+  --vsc-text-muted: #a6a28c;
+  --vsc-hover: #3e3d32;
+  --vsc-selection: #49483e;
+  --vsc-kbd-bg: rgba(248, 248, 242, 0.14);
+  --vsc-kbd-border: rgba(248, 248, 242, 0.25);
+  --vsc-radius: 8px;
+}
+
+[data-theme="abyss"] {
+  --vsc-canvas: #061940;
+  --vsc-titlebar: #061940;
+  --vsc-activitybar: #051336;
+  --vsc-activity-fg: #ffffff;
+  --vsc-activity-inactive: rgba(194, 212, 245, 0.55);
+  --vsc-sidebar: #060e2c;
+  --vsc-editor: #000c18;
+  --vsc-tab-active: #000c18;
+  --vsc-tab-inactive: #10192c;
+  --vsc-tabs-strip: #1c1c2a;
+  --vsc-panel: #000c18;
+  --vsc-statusbar: #10192c;
+  --vsc-statusbar-fg: #99bbff;
+  --vsc-card: #0a1938;
+  --vsc-menu: #0a1938;
+  --vsc-input: #10244d;
+  --vsc-border: #223866;
+  --vsc-focus-border: #596f99;
+  --vsc-accent: #2b5b84;
+  --vsc-button: #2b5b84;
+  --vsc-button-hover: #3772a5;
+  --vsc-link: #70a5fd;
+  --vsc-text: #c2d4f5;
+  --vsc-text-bright: #ffffff;
+  --vsc-text-muted: #7890c2;
+  --vsc-hover: #122652;
+  --vsc-selection: #08286b;
+  --vsc-kbd-bg: rgba(153, 187, 255, 0.14);
+  --vsc-kbd-border: rgba(153, 187, 255, 0.28);
+  --vsc-radius: 8px;
+}
+
+[data-theme="light-plus"] {
   --vsc-canvas: #dddddd;
   --vsc-titlebar: #dddddd;
   --vsc-activitybar: #2c2c2c;
+  --vsc-activity-fg: #ffffff;
+  --vsc-activity-inactive: rgba(255, 255, 255, 0.55);
   --vsc-sidebar: #f3f3f3;
   --vsc-editor: #ffffff;
   --vsc-tab-active: #ffffff;
@@ -45,20 +149,53 @@
   --vsc-statusbar-fg: #ffffff;
   --vsc-card: #f3f3f3;
   --vsc-menu: #ffffff;
-  --vsc-input: rgba(0, 0, 0, 0.05);
-  --vsc-border: #d4d4d4;
-  --vsc-focus-border: #005fb8;
+  --vsc-input: rgba(0, 0, 0, 0.06);
+  --vsc-border: #cecece;
+  --vsc-focus-border: #007acc;
   --vsc-accent: #007acc;
   --vsc-button: #007acc;
   --vsc-button-hover: #0062a3;
   --vsc-link: #006ab1;
-  --vsc-text: #3b3b3b;
-  --vsc-text-bright: #1f1f1f;
-  --vsc-text-muted: rgba(59, 59, 59, 0.65);
+  --vsc-text: #2c2c2c;
+  --vsc-text-bright: #000000;
+  --vsc-text-muted: #5a5a5a;
+  --vsc-hover: #e4e6f1;
+  --vsc-selection: #d6ebff;
+  --vsc-kbd-bg: rgba(200, 200, 200, 0.45);
+  --vsc-kbd-border: rgba(0, 0, 0, 0.22);
+  --vsc-radius: 8px;
+}
+
+[data-theme="light-modern"] {
+  --vsc-canvas: #f8f8f8;
+  --vsc-titlebar: #f8f8f8;
+  --vsc-activitybar: #f8f8f8;
+  --vsc-activity-fg: #1f1f1f;
+  --vsc-activity-inactive: rgba(31, 31, 31, 0.55);
+  --vsc-sidebar: #f8f8f8;
+  --vsc-editor: #ffffff;
+  --vsc-tab-active: #ffffff;
+  --vsc-tab-inactive: #f8f8f8;
+  --vsc-tabs-strip: #f8f8f8;
+  --vsc-panel: #f8f8f8;
+  --vsc-statusbar: #f8f8f8;
+  --vsc-statusbar-fg: #3b3b3b;
+  --vsc-card: #f2f2f2;
+  --vsc-menu: #ffffff;
+  --vsc-input: #ededed;
+  --vsc-border: #e0e0e0;
+  --vsc-focus-border: #005fb8;
+  --vsc-accent: #005fb8;
+  --vsc-button: #005fb8;
+  --vsc-button-hover: #004e98;
+  --vsc-link: #006ab1;
+  --vsc-text: #2c2c2c;
+  --vsc-text-bright: #000000;
+  --vsc-text-muted: #5a5a5a;
   --vsc-hover: #e8e8e8;
   --vsc-selection: #d6ebff;
-  --vsc-kbd-bg: rgba(220, 220, 220, 0.45);
-  --vsc-kbd-border: rgba(0, 0, 0, 0.2);
+  --vsc-kbd-bg: rgba(200, 200, 200, 0.45);
+  --vsc-kbd-border: rgba(0, 0, 0, 0.22);
   --vsc-radius: 8px;
 }
 
@@ -71,12 +208,15 @@ body {
   margin: 0;
   padding: 0;
   height: 100%;
+  width: 100%;
   overflow: hidden;
   background-color: var(--vsc-canvas);
   color: var(--vsc-text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
-    Ubuntu, Cantarell, sans-serif;
+  font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto,
+    sans-serif;
   font-size: 13px;
+  font-weight: 450;
+  -webkit-font-smoothing: subpixel-antialiased;
 }
 
 .vsc-floating-card {
@@ -93,11 +233,12 @@ body {
 
 .vsc-kbd {
   display: inline-block;
-  padding: 2px 5px;
+  padding: 2px 6px;
   font-size: 11px;
-  line-height: 11px;
+  font-weight: 600;
+  line-height: 12px;
   font-family: inherit;
-  color: var(--vsc-text);
+  color: var(--vsc-text-bright);
   background-color: var(--vsc-kbd-bg);
   border: 1px solid var(--vsc-kbd-border);
   border-bottom-width: 2px;
@@ -105,9 +246,10 @@ body {
 }
 
 .vsc-sash-vertical {
-  width: 4px;
+  width: 5px;
   cursor: ew-resize;
   flex-shrink: 0;
+  touch-action: none;
   transition: background-color 120ms ease;
 }
 
@@ -117,9 +259,10 @@ body {
 }
 
 .vsc-sash-horizontal {
-  height: 4px;
+  height: 5px;
   cursor: ns-resize;
   flex-shrink: 0;
+  touch-action: none;
   transition: background-color 120ms ease;
 }
 
@@ -138,9 +281,9 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(121, 121, 121, 0.4);
+  background: rgba(121, 121, 121, 0.45);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 100, 100, 0.7);
+  background: rgba(121, 121, 121, 0.7);
 }

@@ -2,10 +2,13 @@
 
 import React, { useMemo, useState } from "react";
 import type { WorkspaceFile, LessonItem } from "@/data/lessons";
+import { VSCODE_THEMES, type ThemeId } from "@/lib/themes";
 import type { ActivityView, DbTableSchema, RunnerMode, TerminalEntry } from "./types";
 
 interface SidebarProps {
   width: number;
+  isMobile: boolean;
+  themeId: ThemeId;
   activeView: ActivityView;
   files: WorkspaceFile[];
   activeFile: WorkspaceFile | null;
@@ -25,6 +28,8 @@ interface SidebarProps {
   onResetDb: () => void;
   onSaveApiUrl: (url: string) => void;
   onChangeRunnerMode: (mode: RunnerMode) => void;
+  onSelectTheme: (id: ThemeId) => void;
+  onCloseMobileSidebar: () => void;
   onRun: () => void;
   onJumpToLine: (line: number) => void;
   onQuickQueryTable: (table: string) => void;
@@ -42,6 +47,8 @@ function FileIcon({ name }: { name: string }) {
 
 export function Sidebar({
   width,
+  isMobile,
+  themeId,
   activeView,
   files,
   activeFile,
@@ -61,6 +68,8 @@ export function Sidebar({
   onResetDb,
   onSaveApiUrl,
   onChangeRunnerMode,
+  onSelectTheme,
+  onCloseMobileSidebar,
   onRun,
   onJumpToLine,
   onQuickQueryTable,
@@ -133,11 +142,16 @@ export function Sidebar({
 
   return (
     <aside
-      className="flex flex-col select-none shrink-0 vsc-floating-card"
-      style={{ backgroundColor: "var(--vsc-sidebar)", width: `${width}px` }}
+      className={`flex flex-col select-none shrink-0 vsc-floating-card ${
+        isMobile ? "h-full w-[280px] max-w-[82vw] shadow-2xl" : ""
+      }`}
+      style={{
+        backgroundColor: "var(--vsc-sidebar)",
+        width: isMobile ? undefined : `${width}px`,
+      }}
     >
       {/* Header */}
-      <div className="h-[35px] px-3 flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-[var(--vsc-text-muted)] shrink-0">
+      <div className="h-[35px] px-3 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--vsc-text-muted)] shrink-0">
         <span>
           {activeView === "explorer" && "Explorer"}
           {activeView === "search" && "Search"}
@@ -146,38 +160,48 @@ export function Sidebar({
           {activeView === "database" && "MySQL Explorer"}
           {activeView === "settings" && "Settings"}
         </span>
-        {activeView === "explorer" && (
-          <div className="flex items-center gap-0.5">
+        <div className="flex items-center gap-0.5">
+          {activeView === "explorer" && (
+            <>
+              <button
+                onClick={() => setCreating((v) => !v)}
+                title="New File..."
+                className="p-1 rounded hover:bg-[var(--vsc-hover)] text-[var(--vsc-text)] cursor-pointer"
+              >
+                <span className="codicon codicon-new-file text-[14px]" />
+              </button>
+              <button
+                onClick={onResetWorkspace}
+                title="Refresh / Reset Explorer"
+                className="p-1 rounded hover:bg-[var(--vsc-hover)] text-[var(--vsc-text)] cursor-pointer"
+              >
+                <span className="codicon codicon-refresh text-[14px]" />
+              </button>
+            </>
+          )}
+          {activeView === "database" && (
             <button
-              onClick={() => setCreating((v) => !v)}
-              title="New File..."
+              onClick={onRefreshSchema}
+              title="Refresh Schema"
               className="p-1 rounded hover:bg-[var(--vsc-hover)] text-[var(--vsc-text)] cursor-pointer"
             >
-              <span className="codicon codicon-new-file text-[14px]" />
+              <span
+                className={`codicon codicon-refresh text-[14px] ${
+                  dbLoading ? "animate-spin" : ""
+                }`}
+              />
             </button>
+          )}
+          {isMobile && (
             <button
-              onClick={onResetWorkspace}
-              title="Refresh / Reset Explorer"
+              onClick={onCloseMobileSidebar}
+              title="Close Sidebar"
               className="p-1 rounded hover:bg-[var(--vsc-hover)] text-[var(--vsc-text)] cursor-pointer"
             >
-              <span className="codicon codicon-refresh text-[14px]" />
+              <span className="codicon codicon-close text-[14px]" />
             </button>
-            <span className="codicon codicon-ellipsis text-[14px] ml-0.5 opacity-70" />
-          </div>
-        )}
-        {activeView === "database" && (
-          <button
-            onClick={onRefreshSchema}
-            title="Refresh Schema"
-            className="p-1 rounded hover:bg-[var(--vsc-hover)] text-[var(--vsc-text)] cursor-pointer"
-          >
-            <span
-              className={`codicon codicon-refresh text-[14px] ${
-                dbLoading ? "animate-spin" : ""
-              }`}
-            />
-          </button>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Body */}
@@ -470,7 +494,24 @@ export function Sidebar({
         )}
 
         {activeView === "settings" && (
-          <div className="px-3 py-2 space-y-4 overflow-y-auto flex-1">
+          <div className="px-3 py-2 space-y-4 overflow-y-auto flex-1 font-medium">
+            <div>
+              <label className="block text-[11px] font-semibold text-[var(--vsc-text-muted)] mb-1">
+                COLOR THEME
+              </label>
+              <select
+                value={themeId}
+                onChange={(e) => onSelectTheme(e.target.value as ThemeId)}
+                className="w-full px-2 py-1.5 rounded bg-[var(--vsc-editor)] border border-[var(--vsc-border)] text-[var(--vsc-text-bright)] outline-none font-medium"
+              >
+                {VSCODE_THEMES.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div>
               <label className="block text-[11px] font-semibold text-[var(--vsc-text-muted)] mb-1">
                 PYTHON RUNNER MODE

@@ -54,7 +54,7 @@ export function BottomPanel({
 
   return (
     <section
-      className="flex flex-col shrink-0 vsc-floating-card"
+      className="flex flex-col shrink-0 vsc-floating-card max-h-[65vh]"
       style={{
         backgroundColor: "var(--vsc-panel)",
         height: maximized ? "100%" : `${height}px`,
@@ -65,7 +65,7 @@ export function BottomPanel({
         className="h-[34px] flex items-center justify-between px-3 border-b select-none shrink-0"
         style={{ borderColor: "var(--vsc-border)" }}
       >
-        <div className="flex items-center gap-5 text-[11px] uppercase tracking-wider font-medium overflow-x-auto">
+        <div className="flex items-center gap-4 sm:gap-5 text-[11px] uppercase tracking-wider font-semibold overflow-x-auto">
           <button
             onClick={() => onSelectTab("problems")}
             className={`flex items-center gap-1.5 py-2 border-b-2 cursor-pointer shrink-0 ${
